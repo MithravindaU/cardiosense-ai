@@ -1,147 +1,131 @@
-# 🫀 CardioSense-AI
-### Heart Disease Classification Using Machine Learning
+# 🫀 CardioSense AI
+### Heart Disease Classification with Random Forest
 
-CardioSense-AI is an educational machine learning project that explores binary heart disease classification using a Random Forest model and structured health-related data.
+CardioSense AI is an educational machine-learning project that explores binary classification on a structured heart-disease dataset. It uses a Random Forest classifier and a reproducible preprocessing and evaluation pipeline.
 
-The project demonstrates a reproducible preprocessing and evaluation pipeline, including missing-value handling, categorical encoding, class-imbalance handling, baseline comparison, and model performance visualizations.
+> **Important:** This is a learning project, not a medical diagnostic tool, clinical risk calculator, or substitute for professional medical care. Dataset labels are not a diagnosis.
 
-> **Disclaimer:** This project is for educational and research purposes only. It is not a medical diagnostic tool, a clinically validated risk calculator, or a substitute for professional medical advice.
+## What it does
 
-## 🎯 Project Objectives
+- Loads a CSV dataset from a local path or a Google Colab upload.
+- Converts the UCI-style `num` target (0–4) into a binary label, or accepts an existing binary `target` column.
+- Splits data before fitting preprocessing to reduce data leakage.
+- Imputes missing values and one-hot encodes categorical features inside a scikit-learn pipeline.
+- Trains a Random Forest with 300 trees and balanced class weights.
+- Runs stratified cross-validation on the training split only.
+- Compares the model with a most-frequent-class baseline.
+- Evaluates the held-out test set using accuracy, precision, recall, F1-score, ROC-AUC and a classification report.
+- Saves evaluation plots, CSV metrics and the trained pipeline.
 
-- Build a binary classification pipeline for a heart disease dataset.
-- Handle missing values in numerical and categorical features.
-- Encode categorical variables consistently during training and prediction.
-- Evaluate performance beyond accuracy.
-- Compare the trained model with a simple baseline.
-- Visualize classification errors, ROC performance, and feature importance.
+## Project structure
 
-## ⚙️ Technology Stack
+```text
+cardiosense-ai/
+├── heart_disease_prediction.py
+├── requirements.txt
+├── tests/
+│   └── test_pipeline.py
+└── artifacts/                 # generated after running; not committed by default
+    ├── confusion_matrix.png
+    ├── roc_curve.png
+    ├── feature_importance.png
+    ├── evaluation_metrics.csv
+    ├── classification_report.csv
+    └── cardiosense_random_forest.joblib
+```
 
-- **Language:** Python
-- **Data processing:** Pandas, NumPy
-- **Machine learning:** Scikit-learn
-- **Visualization:** Matplotlib
-- **Environment:** Google Colab or Jupyter Notebook
+## Dataset expectations
 
-## 🔬 Machine Learning Workflow
+The script expects a CSV with feature columns and one target column:
 
-1. Upload and load the dataset.
-2. Inspect the data and missing values.
-3. Remove identifier/source columns where present.
-4. Convert the original target into a binary label:
-   - `0` → No disease indicated by the dataset label
-   - `1–4` → Disease indicated by the dataset label
-5. Split the data into training and test sets using stratification.
-6. Impute missing numerical values using the median.
-7. Impute missing categorical values using the most frequent category.
-8. Apply one-hot encoding to categorical features.
-9. Train a Random Forest classifier with 300 trees and balanced class weights.
-10. Evaluate the model on held-out test data.
-11. Compare it with a most-frequent-class baseline.
-12. Generate evaluation plots and feature-importance visualizations.
+- **`num`**: common UCI Cleveland-style target. The script maps 0 to class 0 and values greater than 0 to class 1.
+- **`target`**: an already-binary target containing only 0 and 1.
 
-## 🧠 Model and Evaluation
+Columns named `id` and `dataset` are excluded from the features when present. The script does not download a dataset automatically. Check the dataset's source, version, terms and license before using or redistributing it. Dataset variants can use different target definitions and columns, so verify yours before training.
 
-**Classifier:** Random Forest
+## Setup
 
-**Evaluation metrics:**
-- Accuracy
-- Precision
-- Recall
-- F1-score
-- ROC-AUC
-- Confusion matrix
-- Classification report
+Python 3.10 or newer is recommended.
 
-Accuracy alone can hide poor performance on one class. Precision, recall, F1-score, the confusion matrix, and ROC-AUC provide additional perspectives on model behavior.
+```bash
+git clone https://github.com/MithravindaU/cardiosense-ai.git
+cd cardiosense-ai
+pip install -r requirements.txt
+```
 
-The baseline classifier predicts the most frequent training class. Comparing it with the Random Forest helps determine whether the trained model offers useful improvement over this simple reference.
+## Run locally
 
-## 📊 Results and Visualizations
+```bash
+python heart_disease_prediction.py --data path/to/heart.csv
+```
 
-After running the notebook, add the generated plots below. All reported metrics should come from the same held-out test split.
+If your target column has a different name:
 
-| Visualization | File |
+```bash
+python heart_disease_prediction.py --data path/to/heart.csv --target-column disease
+```
+
+Choose another output directory:
+
+```bash
+python heart_disease_prediction.py --data path/to/heart.csv --output-dir results
+```
+
+## Run in Google Colab
+
+1. Open `heart_disease_prediction.py` in Colab or copy its contents into a notebook cell.
+2. Install dependencies with `!pip install -r requirements.txt` if you uploaded the requirements file.
+3. Run the script without `--data`; Colab will prompt for a CSV upload.
+4. Review the printed cross-validation and held-out test metrics.
+5. Inspect the generated `artifacts/` directory.
+
+## Evaluation approach
+
+The dataset is split into training and test partitions using stratification. The preprocessing steps are part of the model pipeline, so imputers and encoders are fitted only on training data. Cross-validation is also performed using training data only. The final test partition is reserved for one final evaluation.
+
+Accuracy is not sufficient on its own, especially when classes are imbalanced. Review precision, recall, F1-score, ROC-AUC, the confusion matrix and per-class results together. A baseline is included as a simple point of comparison.
+
+## Generated outputs
+
+| Output | What it shows |
 |---|---|
-| Confusion matrix | `assets/confusion_matrix.png` |
-| ROC curve | `assets/roc_curve.png` |
-| Top feature importances | `assets/feature_importance.png` |
-| Model metric comparison | `assets/metrics_comparison.png` |
+| `confusion_matrix.png` | Correct and incorrect predictions by class |
+| `roc_curve.png` | True-positive versus false-positive rate across thresholds |
+| `feature_importance.png` | Features used by the fitted forest's splits |
+| `evaluation_metrics.csv` | Held-out test metrics |
+| `classification_report.csv` | Per-class precision, recall and F1 |
+| `cardiosense_random_forest.joblib` | Fitted preprocessing and model pipeline |
 
-### Confusion Matrix
+Feature importance is a property of this fitted model, not evidence that a feature causes disease or has medical significance. Model scores are not automatically calibrated probabilities or individual medical risk estimates.
 
-![Confusion Matrix](assets/confusion_matrix.png)
-
-The matrix shows correct and incorrect predictions for both dataset classes.
-
-### ROC Curve
-
-![ROC Curve](assets/roc_curve.png)
-
-The ROC curve illustrates the trade-off between the true-positive rate and false-positive rate across classification thresholds.
-
-### Feature Importance
-
-![Feature Importance](assets/feature_importance.png)
-
-Random Forest feature importance indicates which encoded input features contributed most to the model's splits. It does not establish causation or medical importance.
-
-### Evaluation Metrics
-
-![Evaluation Metrics](assets/metrics_comparison.png)
-
-The metric comparison summarizes performance on the held-out test set. It should be interpreted alongside the confusion matrix and class-specific report.
-
-## 🚀 Run the Project
-
-### Option 1: Google Colab
-
-1. Open the notebook or Python script in Google Colab.
-2. Run the cells in order.
-3. Upload the dataset when prompted.
-4. Review the evaluation metrics.
-5. Download the generated plots and add them to the repository's `assets/` folder.
-
-### Option 2: Local Python Environment
-
-Install the dependencies:
+## Run the tests
 
 ```bash
-pip install pandas numpy matplotlib scikit-learn
+python -m unittest discover -s tests -v
 ```
 
-Run the script:
+The tests cover target conversion and basic input validation. They do not establish clinical validity or guarantee performance on every dataset.
 
-```bash
-python heart_disease_prediction.py
-```
+## Limitations and responsible use
 
-If running locally, replace the Google Colab file-upload step with a local CSV file path.
+- Results depend on dataset quality, target definition, population and collection process.
+- A single dataset cannot establish that the model generalizes to other hospitals or populations.
+- Cross-validation and a held-out test set provide estimates, not guarantees.
+- Random Forest feature importance does not show causation.
+- The predicted class and score must not be used to make health decisions.
+- This project has not been clinically validated.
 
-## ⚠️ Limitations
+## Future research directions
 
-- Results depend on the dataset, preprocessing decisions, and train/test split.
-- A single split may produce an unstable estimate of performance.
-- Feature importance is not evidence of causation.
-- The model has not been established as clinically safe or effective.
-- The model's predicted probability is not automatically a calibrated medical risk estimate.
-- The project does not establish generalization to different hospitals, populations, or data collection settings.
+- Compare against Logistic Regression using the same data splits.
+- Examine calibration and threshold trade-offs without using the held-out test set for tuning.
+- Add dataset-specific exploratory analysis and provenance documentation.
+- Explore model interpretation and subgroup performance, where the dataset supports responsible analysis.
 
-## 🔭 Future Improvements
+## Author
 
-- Add exploratory data analysis and target-distribution plots.
-- Evaluate performance with stratified cross-validation.
-- Compare Random Forest with logistic regression and other appropriate baselines.
-- Inspect class-specific errors and tune the decision threshold using training/validation data only.
-- Add calibration and model-interpretation analysis where appropriate.
-- Record dataset provenance, licensing, and reproducible experiment settings.
-- Add automated tests for preprocessing and prediction.
-
-## 👩‍💻 Author
-
-Mithravinda U
+**Mithravinda U**
 
 ---
 
-**Educational project. Not intended for clinical use.**
+*For education and experimentation only. Not intended for clinical use.*
