@@ -14,6 +14,7 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
 from sklearn.impute import SimpleImputer
 from sklearn.metrics import (
     ConfusionMatrixDisplay, RocCurveDisplay, accuracy_score,
@@ -22,7 +23,7 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import StratifiedKFold, cross_validate, train_test_split
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 RANDOM_STATE = 42
 TARGET_CANDIDATES = ("num", "target")
@@ -97,7 +98,10 @@ def build_model(X: pd.DataFrame) -> Pipeline:
     categorical_columns = X.select_dtypes(exclude="number").columns.tolist()
 
     numeric_pipeline = Pipeline(
-        [("imputer", SimpleImputer(strategy="median"))]
+        [
+            ("imputer", SimpleImputer(strategy="median")),
+            ("scaler", StandardScaler()),
+        ]
     )
     categorical_pipeline = Pipeline(
         [
@@ -251,7 +255,52 @@ def run_experiment(
         f"{accuracy_score(y_test, baseline.predict(X_test)):.3f}",
     )
 
+    # Compare two models on the same held-out test split.
     model.fit(X_train, y_train)
+    logistic_model = Pipeline(
+        [
+            ("preprocessing", model.named_steps["preprocessing"]),
+            (
+                "classifier",
+                LogisticRegression(
+                    max_iter=1000,
+                    class_weight="balanced",
+                    random_state=RANDOM_STATE,
+                ),
+            ),
+        ]
+    )
+    logistic_model.fit(X_train, y_train)
+
+    rf_predictions = model.predict(X_test)
+    rf_probabilities = model.predict_proba(X_test)[:, 1]
+    log_predictions = logistic_model.predict(X_test)
+    log_probabilities = logistic_model.predict_proba(X_test)[:, 1]
+
+    comparison = pd.DataFrame(
+        [
+            {
+                "model": "Random Forest",
+                "accuracy": accuracy_score(y_test, rf_predictions),
+                "precision": precision_score(y_test, rf_predictions, zero_division=0),
+                "recall": recall_score(y_test, rf_predictions, zero_division=0),
+                "f1": f1_score(y_test, rf_predictions, zero_division=0),
+                "roc_auc": roc_auc_score(y_test, rf_probabilities),
+            },
+            {
+                "model": "Logistic Regression",
+                "accuracy": accuracy_score(y_test, log_predictions),
+                "precision": precision_score(y_test, log_predictions, zero_division=0),
+                "recall": recall_score(y_test, log_predictions, zero_division=0),
+                "f1": f1_score(y_test, log_predictions, zero_division=0),
+                "roc_auc": roc_auc_score(y_test, log_probabilities),
+            },
+        ]
+    )
+    comparison.to_csv(output_path / "model_comparison.csv", index=False)
+    print("\n=== Model comparison: held-out test set ===")
+    print(comparison.to_string(index=False))
+
     metrics = evaluate_model(model, X_test, y_test, output_path)
     joblib.dump(model, output_path / "cardiosense_random_forest.joblib")
 
