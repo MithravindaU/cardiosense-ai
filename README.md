@@ -12,6 +12,7 @@ CardioSense AI is an educational machine-learning project that explores binary c
 - Splits data before fitting preprocessing to reduce data leakage.
 - Imputes missing values and one-hot encodes categorical features inside a scikit-learn pipeline.
 - Trains a Random Forest with 300 trees and balanced class weights.
+- Benchmarks Logistic Regression on the same held-out split for a simple model comparison.
 - Runs stratified cross-validation on the training split only.
 - Compares the model with a most-frequent-class baseline.
 - Evaluates the held-out test set using accuracy, precision, recall, F1-score, ROC-AUC and a classification report.
@@ -30,6 +31,7 @@ cardiosense-ai/
     ├── roc_curve.png
     ├── feature_importance.png
     ├── evaluation_metrics.csv
+    ├── model_comparison.csv
     ├── classification_report.csv
     └── cardiosense_random_forest.joblib
 ```
@@ -92,7 +94,8 @@ Accuracy is not sufficient on its own, especially when classes are imbalanced. R
 | `confusion_matrix.png` | Correct and incorrect predictions by class |
 | `roc_curve.png` | True-positive versus false-positive rate across thresholds |
 | `feature_importance.png` | Features used by the fitted forest's splits |
-| `evaluation_metrics.csv` | Held-out test metrics |
+| `evaluation_metrics.csv` | Random Forest held-out test metrics |
+| `model_comparison.csv` | Random Forest versus Logistic Regression on the same test split |
 | `classification_report.csv` | Per-class precision, recall and F1 |
 | `cardiosense_random_forest.joblib` | Fitted preprocessing and model pipeline |
 
@@ -117,7 +120,7 @@ The tests cover target conversion and basic input validation. They do not establ
 
 ## Future research directions
 
-- Compare against Logistic Regression using the same data splits.
+- Explore calibration and threshold trade-offs without using the held-out test set for tuning.
 - Examine calibration and threshold trade-offs without using the held-out test set for tuning.
 - Add dataset-specific exploratory analysis and provenance documentation.
 - Explore model interpretation and subgroup performance, where the dataset supports responsible analysis.
